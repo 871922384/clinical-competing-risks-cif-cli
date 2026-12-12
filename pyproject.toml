@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clinical-competing-risks-cif-cli"
+version = "1.0.0"
+description = "Zero-dependency Python library & CLI for clinical competing risks survival analysis: Aalen-Johansen CIF, Gray's 1988 K-sample test, cause-specific Cox and Fine-Gray 1999 subdistribution hazard regression (sHR, IPCW), deterministic SVG CIF curves with a number-at-risk table, cross-checked against R 4.6.1 survival."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "clinical-competing-risks-cif-cli contributors" }]
+keywords = [
+    "competing-risks",
+    "aalen-johansen",
+    "cumulative-incidence",
+    "fine-gray",
+    "subdistribution-hazard",
+    "gray-test",
+    "cause-specific-cox",
+    "survival-analysis",
+    "biostatistics",
+    "clinical-research",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["build>=1.0", "twine>=5.0"]
+
+[project.scripts]
+cif-calc = "cif_calc.cli:main"
+
+[project.urls]
+Homepage = "https://global.jikeyan.cn/en/"
+Repository = "https://github.com/871922384/clinical-competing-risks-cif-cli"
+Issues = "https://github.com/871922384/clinical-competing-risks-cif-cli/issues"
+Changelog = "https://github.com/871922384/clinical-competing-risks-cif-cli/releases"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cif_calc = ["py.typed"]

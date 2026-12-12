@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this library in published work, please cite it using these metadata."
+title: "clinical-competing-risks-cif-cli: zero-dependency competing-risks survival analysis"
+abstract: >-
+  A pure-Python, dependency-free library and command-line tool for clinical
+  competing-risks survival analysis: Aalen-Johansen cumulative incidence
+  functions with the Aalen influence-function standard error and log-log
+  intervals, Gray's (1988) K-sample test, cause-specific Cox models, and
+  Fine-Gray (1999) subdistribution hazard regression with inverse-probability-
+  of-censoring weights. Includes a deterministic two-panel SVG figure and is
+  cross-checked against R 4.6.1's survival package to machine precision.
+type: software
+authors:
+  - name: "clinical-competing-risks-cif-cli contributors"
+version: "1.0.0"
+date-released: "2026-12-12"
+license: MIT
+repository-code: "https://github.com/871922384/clinical-competing-risks-cif-cli"
+url: "https://github.com/871922384/clinical-competing-risks-cif-cli"
+keywords:
+  - competing risks
+  - cumulative incidence
+  - Aalen-Johansen
+  - Fine-Gray
+  - Gray test
+  - cause-specific hazards
+  - survival analysis
+  - biostatistics
+  - clinical research
+  - Python

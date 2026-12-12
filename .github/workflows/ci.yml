@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI smoke test
+        run: |
+          cif-calc --version
+          cif-calc cif data/demo_competing_risks.csv --landmarks 12,24,36 --format json --out /tmp/cif.json
+          cif-calc gray data/demo_competing_risks.csv --format json --out /tmp/gray.json
+          cif-calc cause-cox data/demo_competing_risks.csv --cause 1 --covariates age,biomarker --format json --out /tmp/cs.json
+          cif-calc fine-gray data/demo_competing_risks.csv --cause 1 --covariates age,biomarker --format json --out /tmp/fg.json
+          cif-calc cif data/demo_competing_risks.csv --svg /tmp/cif.svg
+
+  determinism:
+    name: SVG and gallery are byte-stable
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild gallery from committed data and require no diff
+        run: |
+          python3 scripts/make_gallery.py
+          git diff --exit-code -- gallery/
+          echo "Gallery regenerates byte-identically."
+
+  package:
+    name: build wheel and install it clean
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Install the wheel into a fresh environment
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/python -m pip install --upgrade pip
+          /tmp/clean/bin/python -m pip install dist/*.whl
+          /tmp/clean/bin/cif-calc --version
+          /tmp/clean/bin/cif-calc gray data/demo_competing_risks.csv
+          /tmp/clean/bin/python -c "import cif_calc; print(cif_calc.__version__)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+
+  r-parity:
+    name: R 4.6.1 survival cross-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.1"
+          use-public-rspm: true
+
+      - name: Confirm survival is available
+        run: Rscript -e 'library(survival); cat(as.character(packageVersion("survival")), "\n")'
+
+      - name: Install package and run the R cross-check
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          Rscript examples/r_competing_risks_cross_check.R data/demo_competing_risks.csv
+          python -m unittest tests.test_cif_calc -v
