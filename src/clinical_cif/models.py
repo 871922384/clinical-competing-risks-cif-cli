@@ -44,6 +44,8 @@ __all__ = [
 
 @dataclass(frozen=True)
 class Coefficient:
+    """One regression term: coefficient, SE, z, p, hazard ratio and 95% CI."""
+
     name: str
     beta: float
     se: float
@@ -56,6 +58,8 @@ class Coefficient:
 
 @dataclass
 class ModelResult:
+    """Full fit for a cause-specific Cox or Fine-Gray model."""
+
     model: str
     cause: int
     n: int

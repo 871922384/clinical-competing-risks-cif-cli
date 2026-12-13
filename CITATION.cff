@@ -13,7 +13,7 @@ type: software
 authors:
   - name: "clinical-competing-risks-cif-cli contributors"
 version: "1.0.0"
-date-released: "2026-12-12"
+date-released: "2026-12-13"
 license: MIT
 repository-code: "https://github.com/871922384/clinical-competing-risks-cif-cli"
 url: "https://github.com/871922384/clinical-competing-risks-cif-cli"

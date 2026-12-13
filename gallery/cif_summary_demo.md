@@ -4,6 +4,10 @@
 
 ![Aalen-Johansen CIF and stacked incidence](cif_curve_demo.svg)
 
+## Methods paragraph (copyable)
+
+Competing-risks analysis included 240 subjects (A: n = 120, B: n = 120). The cumulative incidence of cause 1 was estimated with the Aalen-Johansen estimator; standard errors used the Aalen (1978) influence-function variance and 95% confidence intervals used the complementary log-log transformation. Cumulative incidence functions were compared across groups with Gray's (1988) K-sample test on the subdistribution hazard. Gray's test gave chi-square = 8.2139 on 1 degree of freedom (p = 0.004). The subdistribution hazard was modelled with Fine-Gray (1999) proportional subdistribution hazards regression using inverse-probability-of-censoring weights and Breslow ties, with covariates age, biomarker; associations are reported as subdistribution hazard ratios (sHR) with 95% Wald confidence intervals, and cause-specific Cox models treat competing events as censoring. Numbers at risk are reported at 12, 24, 36 time units. Analyses were performed with clinical-cif 1.0.0 in Python 3.10+ with no third-party runtime dependencies.
+
 ## Cumulative incidence (Aalen-Johansen)
 
 ### Cumulative incidence of cause 1 (Aalen-Johansen)

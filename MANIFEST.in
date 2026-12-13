@@ -1,0 +1,9 @@
+include LICENSE
+include README.md
+include CITATION.cff
+include pyproject.toml
+recursive-include src/clinical_cif py.typed
+recursive-include tests *.py *.R
+recursive-include data *.csv
+recursive-include gallery *.svg *.md
+recursive-include scripts *.py

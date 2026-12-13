@@ -18,14 +18,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from cif_calc.cli import _build_svg, _cif_payload, _load  # noqa: E402
-from cif_calc.formatters import (  # noqa: E402
+from clinical_cif.cli import _build_svg, _cif_payload, _load  # noqa: E402
+from clinical_cif.formatters import (  # noqa: E402
     format_cif_markdown,
     format_gray_markdown,
+    format_methods_paragraph,
     format_model_markdown,
 )
-from cif_calc.gray_test import gray_test  # noqa: E402
-from cif_calc.models import fit_cause_specific_cox, fit_fine_gray  # noqa: E402
+from clinical_cif.gray_test import gray_test  # noqa: E402
+from clinical_cif.models import fit_cause_specific_cox, fit_fine_gray  # noqa: E402
 
 DATA = ROOT / "data" / "demo_competing_risks.csv"
 GALLERY = ROOT / "gallery"
@@ -83,6 +84,29 @@ def main() -> None:
         "`synthetic_demo_only`).  Methods illustration only; not clinical advice.*",
         "",
         "![Aalen-Johansen CIF and stacked incidence](cif_curve_demo.svg)",
+        "",
+        "## Methods paragraph (copyable)",
+        "",
+        format_methods_paragraph(
+            {
+                "cause": 1,
+                "conf_level": 0.95,
+                "landmarks": LANDMARKS,
+                "groups": [
+                    {
+                        "name": name,
+                        "n": sum(1 for r in rows if str(r["group"]) == name),
+                    }
+                    for name in sorted({str(r["group"]) for r in rows})
+                ],
+                "covariates": ["age", "biomarker"],
+                "gray": {
+                    "statistic": gy.statistic,
+                    "df": gy.df,
+                    "pvalue": gy.pvalue,
+                },
+            }
+        ).strip(),
         "",
         "## Cumulative incidence (Aalen-Johansen)",
         "",

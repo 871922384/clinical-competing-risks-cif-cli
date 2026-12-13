@@ -154,6 +154,14 @@ def _fmt_tick(v: float) -> str:
 
 
 def render_cif_svg(payload: dict) -> str:
+    """Render the complete two-panel SVG from a prepared payload.
+
+    ``payload`` holds a ``left`` panel (group CIF curves, log-log bands, the
+    number-at-risk table and an optional Gray/sHR annotation) and a ``right``
+    panel (stacked cause-1, competing and event-free shares with the naive
+    ``1 - KM`` overlay).  All coordinates are snapped to six decimals and then
+    formatted to two, so the returned string is byte-stable.
+    """
     left = payload["left"]
     right = payload["right"]
 

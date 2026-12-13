@@ -1,11 +1,12 @@
-"""``cif-calc`` command line interface.
+"""``clinical-cif`` command line interface.
 
-Four subcommands mirror the four method blocks:
+Five subcommands mirror the method blocks:
 
     cif        Aalen-Johansen cumulative incidence, landmarks, risk table, SVG
     gray       Gray (1988) K-sample test
     cause-cox  Cause-specific Cox proportional hazards
     fine-gray  Fine-Gray subdistribution hazard model
+    methods    copyable Methods paragraph for a manuscript
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from .formatters import (
     format_cif_latex,
     format_cif_markdown,
     format_gray_markdown,
+    format_methods_paragraph,
     format_model_latex,
     format_model_markdown,
     gray_to_json,
@@ -272,6 +274,50 @@ def cmd_gray(args) -> int:
     return 0
 
 
+def cmd_methods(args) -> int:
+    rows = _load(args.csv, args.time_col, args.status_col)
+    landmarks = _parse_list(args.landmarks) if args.landmarks else [12.0, 24.0, 36.0]
+    groups: dict[str, list[int]] = {}
+    for i, r in enumerate(rows):
+        groups.setdefault(_group_of(r, args.group), []).append(i)
+    group_rows = []
+    for name in sorted(groups):
+        idx = groups[name]
+        statuses = [rows[i]["_status"] for i in idx]
+        group_rows.append(
+            {
+                "name": name,
+                "n": len(idx),
+                "events": sum(1 for s in statuses if s == args.cause),
+                "competing": sum(1 for s in statuses if s != 0 and s != args.cause),
+            }
+        )
+    payload = {
+        "cause": args.cause,
+        "conf_level": args.conf,
+        "landmarks": landmarks,
+        "groups": group_rows,
+        "covariates": [c.strip() for c in args.covariates.split(",") if c.strip()]
+        if args.covariates
+        else [],
+        "version": __version__,
+    }
+    if len(group_rows) >= 2:
+        gy = gray_test(
+            [r["_time"] for r in rows],
+            [r["_status"] for r in rows],
+            [_group_of(r, args.group) for r in rows],
+            cause=args.cause,
+        )
+        payload["gray"] = {
+            "statistic": gy.statistic,
+            "df": gy.df,
+            "pvalue": gy.pvalue,
+        }
+    _emit(format_methods_paragraph(payload), args.out)
+    return 0
+
+
 def cmd_model(args, fine_gray: bool) -> int:
     rows = _load(args.csv, args.time_col, args.status_col)
     times = [r["_time"] for r in rows]
@@ -320,11 +366,11 @@ def cmd_model(args, fine_gray: bool) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="cif-calc",
+        prog="clinical-cif",
         description="Clinical competing-risks survival analysis (Aalen-Johansen CIF, "
                     "Gray test, cause-specific Cox, Fine-Gray sHR).",
     )
-    parser.add_argument("--version", action="version", version=f"cif-calc {__version__}")
+    parser.add_argument("--version", action="version", version=f"clinical-cif {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def common(p):
@@ -360,6 +406,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_fg.add_argument("--covariates", required=True, help="comma-separated covariates")
     p_fg.add_argument("--format", default="md", choices=["md", "latex", "json"])
     p_fg.set_defaults(func=lambda a: cmd_model(a, fine_gray=True))
+
+    p_methods = sub.add_parser("methods", help="copyable Methods paragraph")
+    common(p_methods)
+    p_methods.add_argument("--landmarks", default="12,24,36", help="comma-separated landmark times")
+    p_methods.add_argument("--conf", type=float, default=0.95, help="confidence level (default: 0.95)")
+    p_methods.add_argument("--covariates", default=None, help="optional comma-separated covariates")
+    p_methods.set_defaults(func=cmd_methods)
 
     return parser
 

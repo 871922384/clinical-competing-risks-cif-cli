@@ -2,7 +2,7 @@
 
 The functions take plain dictionaries assembled by the CLI so that the same
 tables can be emitted in every format without a template engine.  All floats
-that reach JSON pass through :func:`cif_calc.stats_math.quantize` so exported
+that reach JSON pass through :func:`clinical_cif.stats_math.quantize` so exported
 artifacts stay byte-identical across platforms.
 """
 
@@ -26,6 +26,7 @@ __all__ = [
     "format_model_markdown",
     "format_model_latex",
     "model_to_json",
+    "format_methods_paragraph",
 ]
 
 
@@ -249,3 +250,74 @@ def format_model_latex(payload: dict) -> str:
 
 def model_to_json(payload: dict) -> str:
     return _dump_json(payload)
+
+
+# --------------------------------------------------------------------------
+# Copyable Methods paragraph.
+# --------------------------------------------------------------------------
+
+def format_methods_paragraph(payload: dict) -> str:
+    """Plain-text Methods paragraph that can be pasted into a manuscript.
+
+    The paragraph states the estimator, the variance/interval convention, the
+    group comparison, the regression model and the software version.  Optional
+    Gray and Fine-Gray results are inserted only when they were computed, so
+    the same function serves a single-cohort and a two-group analysis.
+    """
+    cause = payload["cause"]
+    landmarks = payload.get("landmarks", [])
+    conf = int(round(payload.get("conf_level", 0.95) * 100))
+    groups = payload.get("groups", [])
+    total = sum(g["n"] for g in groups)
+
+    parts = [
+        f"Competing-risks analysis included {total} subjects"
+        + (
+            " (" + ", ".join(f"{g['name']}: n = {g['n']}" for g in groups) + ")"
+            if groups
+            else ""
+        )
+        + f". The cumulative incidence of cause {cause} was estimated with the "
+        "Aalen-Johansen estimator; standard errors used the Aalen (1978) "
+        "influence-function variance and "
+        f"{conf}% confidence intervals used the complementary log-log "
+        "transformation."
+    ]
+
+    if len(groups) >= 2:
+        parts.append(
+            "Cumulative incidence functions were compared across groups with "
+            "Gray's (1988) K-sample test on the subdistribution hazard."
+        )
+        gray = payload.get("gray")
+        if gray:
+            parts.append(
+                f"Gray's test gave chi-square = {gray['statistic']:.4f} "
+                f"on {gray['df']} degree{'s' if gray['df'] != 1 else ''} of "
+                f"freedom (p = {_pval(gray['pvalue'])})."
+            )
+
+    if payload.get("covariates"):
+        cov = ", ".join(payload["covariates"])
+        parts.append(
+            "The subdistribution hazard was modelled with Fine-Gray (1999) "
+            "proportional subdistribution hazards regression using "
+            "inverse-probability-of-censoring weights and Breslow ties, with "
+            f"covariates {cov}; associations are reported as subdistribution "
+            "hazard ratios (sHR) with 95% Wald confidence intervals, and "
+            "cause-specific Cox models treat competing events as censoring."
+        )
+
+    if landmarks:
+        formatted = ", ".join(f"{lm:g}" for lm in landmarks)
+        parts.append(
+            f"Numbers at risk are reported at {formatted} "
+            f"time unit{'s' if len(landmarks) != 1 else ''}."
+        )
+
+    parts.append(
+        f"Analyses were performed with clinical-cif "
+        f"{payload.get('version', '1.0.0')} in Python 3.10+ with no "
+        "third-party runtime dependencies."
+    )
+    return " ".join(parts) + "\n"

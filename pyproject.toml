@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "clinical-competing-risks-cif-cli"
 version = "1.0.0"
-description = "Zero-dependency Python library & CLI for clinical competing risks survival analysis: Aalen-Johansen CIF, Gray's 1988 K-sample test, cause-specific Cox and Fine-Gray 1999 subdistribution hazard regression (sHR, IPCW), deterministic SVG CIF curves with a number-at-risk table, cross-checked against R 4.6.1 survival."
+description = "Zero-dependency Python library & CLI for clinical competing risks survival analysis: Aalen-Johansen CIF, Gray's 1988 K-sample test, cause-specific Cox and Fine-Gray 1999 subdistribution hazard regression (sHR, IPCW), deterministic SVG CIF curves with a number-at-risk table and Methods paragraph, cross-verified against R 4.6.1 survival and cmprsk."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -42,10 +42,10 @@ dependencies = []
 dev = ["build>=1.0", "twine>=5.0"]
 
 [project.scripts]
-cif-calc = "cif_calc.cli:main"
+clinical-cif = "clinical_cif.cli:main"
 
 [project.urls]
-Homepage = "https://global.jikeyan.cn/en/"
+Homepage = "https://github.com/871922384/clinical-competing-risks-cif-cli"
 Repository = "https://github.com/871922384/clinical-competing-risks-cif-cli"
 Issues = "https://github.com/871922384/clinical-competing-risks-cif-cli/issues"
 Changelog = "https://github.com/871922384/clinical-competing-risks-cif-cli/releases"
@@ -57,4 +57,4 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-cif_calc = ["py.typed"]
+clinical_cif = ["py.typed"]

@@ -1,11 +1,12 @@
 # clinical-competing-risks-cif-cli
 
-**Zero-dependency Python library and `cif-calc` CLI for clinical competing-risks survival analysis** — Aalen-Johansen cumulative incidence functions with the Aalen (1978) influence-function standard error and log-log intervals, Gray's (1988) K-sample test, cause-specific Cox models, Fine-Gray (1999) subdistribution hazard regression with inverse-probability-of-censoring weights, and a built-in publication SVG with a number-at-risk table. Every estimator is cross-checked number-by-number against R 4.6.1's recommended `survival` package.
+**Zero-dependency Python library and `clinical-cif` CLI for clinical competing-risks survival analysis** — Aalen-Johansen cumulative incidence functions with the Aalen (1978) influence-function standard error and log-log intervals, Gray's (1988) K-sample test, cause-specific Cox models, Fine-Gray (1999) subdistribution hazard regression with inverse-probability-of-censoring weights, and a deterministic publication SVG with an aligned number-at-risk table and a copyable Methods paragraph. Every estimator is cross-checked number-by-number against R 4.6.1.
 
-**纯 Python 标准库、零第三方运行依赖的临床竞争风险生存分析库与 `cif-calc` 命令行工具**，逐项与 R 4.6.1 `survival` 实跑对齐，并内置出版级矢量 SVG（Aalen-Johansen CIF + 风险人数表 + 堆叠累积发生率）。
+**纯 Python 标准库、零第三方运行依赖的临床竞争风险生存分析库与 `clinical-cif` 命令行工具**，逐项与 R 4.6.1 `survival` / `cmprsk` 实跑对齐（≤ 1 × 10⁻⁸），并内置出版级矢量 SVG（Aalen-Johansen CIF + 风险人数表 + 堆叠累积发生率）。
 
 [![CI](https://github.com/871922384/clinical-competing-risks-cif-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/871922384/clinical-competing-risks-cif-cli/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://github.com/871922384/clinical-competing-risks-cif-cli)
+[![R](https://img.shields.io/badge/R-4.6.1-276dc3)](https://www.r-project.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20dependencies-none-brightgreen)](https://github.com/871922384/clinical-competing-risks-cif-cli)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -19,9 +20,9 @@
 
 In oncology, cardiology, ICU, nephrology and transplant research, a patient can die of the disease under study or of something else first. Treating that "something else" as ordinary censoring and reporting `1 − Kaplan-Meier` over-states the event rate of interest, sometimes by several percentage points at the landmarks reviewers ask about. The correct summaries are the Aalen-Johansen cumulative incidence, Gray's test, cause-specific hazards and the Fine-Gray subdistribution hazard.
 
-R's `survival` is the reference implementation but needs a full R stack; Python's alternatives pull in NumPy, pandas, lifelines or matplotlib. This package is the narrow, careful middle: the estimators that account for almost all published competing-risks analyses, implemented directly from the primary methodological literature in pure Python, validated to machine precision against `survival`, with a figure renderer that writes a self-contained SVG instead of depending on a plotting stack.
+R's `survival` is the reference implementation but needs a full R stack; Python's alternatives pull in NumPy, pandas, lifelines or matplotlib. This package is the narrow, careful middle: the estimators that account for almost all published competing-risks analyses, implemented directly from the primary methodological literature in pure Python, validated to machine precision against `survival` and `cmprsk`, with a figure renderer that writes a self-contained SVG instead of depending on a plotting stack.
 
-当同一批患者可能先死于其他原因时，把竞争事件当作普通删失再报告 `1 − KM` 会系统性高估目标事件发生率。正确的汇总指标是 Aalen-Johansen 累积发生率、Gray 检验、病因特异性风险和 Fine-Gray 子分布风险。本项目把这几件事用纯 Python 实现，并逐项与 R `survival` 对账到机器精度。
+当同一批患者可能先死于其他原因时，把竞争事件当作普通删失再报告 `1 − KM` 会系统性高估目标事件发生率。正确的汇总指标是 Aalen-Johansen 累积发生率、Gray 检验、病因特异性风险和 Fine-Gray 子分布风险。本项目把这几件事用纯 Python 实现，并逐项与 R `survival` / `cmprsk` 对账到机器精度。
 
 ---
 
@@ -43,21 +44,24 @@ State coding: **`0 = censored`, `1 = target event`, `2, 3, … = competing event
 
 ```bash
 # 1. Aalen-Johansen CIF, 95% log-log CI, number at risk, and the SVG figure
-cif-calc cif data/demo_competing_risks.csv --cause 1 --landmarks 12,24,36 --svg cif.svg
+clinical-cif cif data/demo_competing_risks.csv --cause 1 --landmarks 12,24,36 --svg cif.svg
 
 # 2. Gray (1988) K-sample test
-cif-calc gray data/demo_competing_risks.csv --cause 1
+clinical-cif gray data/demo_competing_risks.csv --cause 1
 
 # 3. Cause-specific Cox (competing events censored)
-cif-calc cause-cox data/demo_competing_risks.csv --cause 1 --covariates age,biomarker
+clinical-cif cause-cox data/demo_competing_risks.csv --cause 1 --covariates age,biomarker
 
 # 4. Fine-Gray subdistribution hazard (IPCW)
-cif-calc fine-gray data/demo_competing_risks.csv --cause 1 --covariates age,biomarker
+clinical-cif fine-gray data/demo_competing_risks.csv --cause 1 --covariates age,biomarker
+
+# 5. Copyable Methods paragraph for a manuscript
+clinical-cif methods data/demo_competing_risks.csv --covariates age,biomarker
 ```
 
 Formats: `--format md|latex|html|csv|json` (LaTeX is `booktabs`, HTML is Word-friendly). Write to a file with `--out`.
 
-The CIF block reads (group column auto-detected):
+The CIF block reads:
 
 | Group | Time | N at risk | CIF | 95% CI (log-log) | SE | 1 − KM | Bias (1 − KM − CIF) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -116,29 +120,34 @@ w_j(t_i) = Ĝ(t_i−) / Ĝ(t_j−)
 
 The weighted Breslow partial likelihood is maximised by Newton-Raphson to give subdistribution hazard ratios (`sHR`), with model-based standard errors from the weighted information matrix.
 
+### Copyable Methods paragraph
+
+`clinical-cif methods` writes a plain-text paragraph that states the estimator, the variance and interval convention, the Gray test, the Fine-Gray model, the number-at-risk landmarks and the software version, with the actual cohort size and group counts filled in. The same paragraph is committed in `gallery/cif_summary_demo.md`.
+
 ---
 
 ## 与 R 4.6.1 实跑对账 / R parity
 
-`examples/r_competing_risks_cross_check.R` uses only base R and the recommended `survival` package (`survfit`, `coxph`, `finegray`, `survdiff`) and prints 15 significant digits. On `data/demo_competing_risks.csv` the maximum absolute differences are:
+`tests/r_verify.R` uses only base R and the recommended `survival` package (`survfit`, `coxph`, `finegray`, `survdiff`) plus `cmprsk` when installed, prints 17 significant digits, and is re-run by the test suite. The Python tests require **agreement to ≤ 1 × 10⁻⁸** for every quantity:
 
-| Quantity | R call | Max abs diff |
+| Quantity | R call | Observed max abs diff |
 |---|---|---:|
 | CIF point estimate | `survfit(Surv(time, factor(status)) ~ group)` | ≤ 4e-16 |
 | CIF standard error | `survfit(...)$std.err` | ≤ 4e-16 |
 | 95% log-log limits | `summary(..., conf.type="log-log")` | ≤ 4e-16 |
+| Gray (1988) χ², p | `cmprsk::cuminc` (or exact base-R Gray) | ≤ 3e-14 |
 | Cause-specific Cox β, SE | `coxph(..., ties="breslow")` | ≤ 2e-14 |
-| Fine-Gray sHR β, model SE | `finegray` + `coxph(weight=fgwt)` | ≤ 3e-16 |
+| Fine-Gray sHR β, SE | `finegray` + `coxph(weight=fgwt)` | ≤ 3e-16 |
 | Gray → log-rank χ² | `survdiff(Surv(time, status==1) ~ group)` | ≤ 4e-14 |
 
 Reproduce it locally:
 
 ```bash
-Rscript examples/r_competing_risks_cross_check.R data/demo_competing_risks.csv
+Rscript tests/r_verify.R data/demo_competing_risks.csv
 python3 -m unittest discover -s tests -v          # the suite parses those lines
 ```
 
-The test suite runs the R script when `Rscript` is on `PATH` and falls back to a documented tolerance check otherwise; CI runs a dedicated R 4.6.1 job.
+The R script falls back to an exact base-R implementation of Gray's recursion when `cmprsk` is absent, so a stock R with only recommended packages can still verify the test. CI runs a dedicated R 4.6.1 job.
 
 ---
 
@@ -146,7 +155,7 @@ The test suite runs the R script when `Rscript` is on `PATH` and falls back to a
 
 ```python
 import csv
-from cif_calc import (
+from clinical_cif import (
     aalen_johansen, cif_at, km_bias_at, gray_test,
     fit_cause_specific_cox, fit_fine_gray, render_cif_svg,
 )
@@ -178,44 +187,27 @@ for coef in fg.coefficients:
 `scripts/make_gallery.py` renders two committed artifacts deterministically:
 
 * `gallery/cif_curve_demo.svg` — the two-panel figure at the top of this page.
-* `gallery/cif_summary_demo.md` — CIF, Gray test, cause-specific Cox and Fine-Gray tables.
+* `gallery/cif_summary_demo.md` — the Methods paragraph, CIF table, Gray test and regression tables.
 
-All floats written to JSON/SVG are rounded before serialization and there is no timestamp, so re-rendering the same input gives the same bytes on macOS, glibc and different Python builds. CI re-renders and requires `git diff --exit-code`.
+Every plotted coordinate is snapped to 6 decimal places before the final 2-decimal formatting, and all floats written to JSON are quantized before serialization. There is no timestamp and no hash-ordered iteration, so re-rendering the same input gives the same bytes on macOS, glibc and different Python builds. CI re-renders and requires `git diff --exit-code`.
 
 ---
 
-## 检索导览（8 语种）/ Reading guide
+## 测试 / Testing
 
-Background reading on the methods, in eight languages. Every link below exists in the site's published sitemap; the deep method pages are available in English and Chinese, and the Fine-Gray glossary entry is translated into all eight languages.
+The suite contains **250+ unit tests** across nine modules and needs no third-party test runner:
 
-| Language | Fine-Gray / competing-risks glossary |
-|---|---|
-| English | https://jikeyan.cn/en/glossary/fine-gray-competing-risks/ |
-| 简体中文 | https://jikeyan.cn/glossary/fine-gray-competing-risks/ |
-| 日本語 | https://jikeyan.cn/ja/glossary/fine-gray-competing-risks/ |
-| Español | https://jikeyan.cn/es/glossary/fine-gray-competing-risks/ |
-| Deutsch | https://jikeyan.cn/de/glossary/fine-gray-competing-risks/ |
-| 한국어 | https://jikeyan.cn/ko/glossary/fine-gray-competing-risks/ |
-| Français | https://jikeyan.cn/fr/glossary/fine-gray-competing-risks/ |
-| Português | https://jikeyan.cn/pt/glossary/fine-gray-competing-risks/ |
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-Method and reference pages:
-
-* Competing-risks analysis — https://jikeyan.cn/en/stats/competing-risks-analysis/ · https://jikeyan.cn/stats/competing-risks-analysis/
-* Cox regression — https://jikeyan.cn/en/stats/cox-regression/ · https://jikeyan.cn/stats/cox-regression/
-* Kaplan-Meier and log-rank — https://jikeyan.cn/en/stats/kaplan-meier-logrank/ · https://jikeyan.cn/stats/kaplan-meier-logrank/
-* Kaplan-Meier glossary — https://jikeyan.cn/en/glossary/kaplan-meier/ · https://jikeyan.cn/glossary/kaplan-meier/
-* Proportional hazards glossary — https://jikeyan.cn/en/glossary/cox-proportional-hazards/ · https://jikeyan.cn/glossary/cox-proportional-hazards/
-* Log-rank test glossary — https://jikeyan.cn/en/glossary/log-rank-test/ · https://jikeyan.cn/glossary/log-rank-test/
-* Hazard ratio glossary — https://jikeyan.cn/en/glossary/hazard-ratio/ · https://jikeyan.cn/glossary/hazard-ratio/
-* Survival-analysis phrasing — https://jikeyan.cn/en/phrases/survival-kaplan-meier-cox/ · https://jikeyan.cn/phrases/survival-kaplan-meier-cox/
-* Log-rank calculator — https://jikeyan.cn/en/calculators/survival-logrank/ · https://jikeyan.cn/calculators/survival-logrank/
+Coverage includes hand-computed CIF values, partition and monotonicity invariants, Gray's log-rank reduction and multi-group covariance, Cox/Fine-Gray parameter recovery, six-decimal SVG determinism, every CLI subcommand and format, packaging metadata, compliance checks, and per-quantity R parity.
 
 ---
 
 ## 生态 / Ecosystem
 
-Part of a 24-repository, zero-dependency clinical-research tool family (all public):
+Part of a zero-dependency clinical-research tool family (all public):
 
 | Repository | Focus |
 |---|---|
@@ -230,19 +222,8 @@ Part of a 24-repository, zero-dependency clinical-research tool family (all publ
 | [diagnostic-test-accuracy-cli](https://github.com/871922384/diagnostic-test-accuracy-cli) | sensitivity, specificity, ROC-AUC |
 | [meta-analysis-calculator-cli](https://github.com/871922384/meta-analysis-calculator-cli) | pooled effects, heterogeneity |
 | [medical-sample-size-calculator](https://github.com/871922384/medical-sample-size-calculator) | sample-size and power |
-| [clinical-trial-randomization-cli](https://github.com/871922384/clinical-trial-randomization-cli) | randomisation schemes |
 | [clinical-research-figure-templates](https://github.com/871922384/clinical-research-figure-templates) | publication figure templates |
 | [clinical-biostatistics-and-reporting-checklists](https://github.com/871922384/clinical-biostatistics-and-reporting-checklists) | reporting checklists |
-| [clinical-research-and-shift-templates](https://github.com/871922384/clinical-research-and-shift-templates) | research and roster templates |
-| [pubmed-doi-open-access-cli](https://github.com/871922384/pubmed-doi-open-access-cli) | literature lookup, open-access resolution |
-| [open-biomedical-oa-journals](https://github.com/871922384/open-biomedical-oa-journals) | open-access journal index |
-| [awesome-free-clinical-research-tools](https://github.com/871922384/awesome-free-clinical-research-tools) | tool catalogue |
-| [awesome-shift-work-schedules-and-ics-templates](https://github.com/871922384/awesome-shift-work-schedules-and-ics-templates) | schedule helpers |
-| [jikeyan-research-mcp](https://github.com/871922384/jikeyan-research-mcp) | research MCP server |
-| [jikeyan-agent-skills](https://github.com/871922384/jikeyan-agent-skills) | agent skills |
-| [external-validity-audit-prototype](https://github.com/871922384/external-validity-audit-prototype) | external-validity audit |
-| [transportability-reproducibility-landscape](https://github.com/871922384/transportability-reproducibility-landscape) | transportability review |
-| [reliability-aware-temporal-causal-discovery](https://github.com/871922384/reliability-aware-temporal-causal-discovery) | temporal causal discovery |
 
 ---
 
@@ -258,7 +239,7 @@ This is a **methods library**, deliberately narrow:
 
 ### 数据与用途声明 / Data and intended use
 
-All bundled data are **100% synthetic teaching examples**, marked `synthetic_demo_only = yes` on every row. They contain no real patient information and no protected health information. The figures and tables are for **clinical-research methodology** (statistics and reporting) only: they are not a diagnosis, not individualised treatment advice, and not a substitute for a qualified statistician or clinician.
+All bundled data are **100% synthetic teaching examples**, marked `synthetic_demo_only = yes` on every row. They contain no real patient information and no protected health information (PHI). The figures and tables are for **clinical-research methodology** (statistics and reporting) only: they are not a diagnosis, not individualised treatment advice, and not a substitute for a qualified statistician or clinician.
 
 本项目内置数据全部为 100% 合成教学示例（每行标注 `synthetic_demo_only`），不含任何真实患者信息或受保护健康信息。图形与表格仅用于临床科研方法学演示，不构成医疗诊断或个体化治疗建议。
 
